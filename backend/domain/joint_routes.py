@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 
 from core.access import allow
 from core.db import transaction
-from domain import filling, joints, survey_store, surveys
+from domain import filling, joints, pairings, survey_store, surveys
 from domain.contracts import FillInput, JointInput, SurveyInput
 
 router = APIRouter(tags=["Dry joints and filling"])
@@ -30,6 +30,18 @@ def survey(key: int, body: SurveyInput, _user=Depends(allow("operator"))):
 def analysis(key: int, _user=Depends(allow())):
     with transaction() as conn:
         return survey_store.detail(conn, key)
+
+
+@router.get("/rise-pairings/{key}")
+def pairing(key: int, _user=Depends(allow())):
+    with transaction() as conn:
+        return pairings.detail(conn, key)
+
+
+@router.post("/rise-pairings/{key}/retry", status_code=202)
+def retry_pairing(key: int, _user=Depends(allow("operator"))):
+    with transaction() as conn:
+        return pairings.retry(conn, key)
 
 
 @router.post("/joints/{key}/fill", status_code=201)

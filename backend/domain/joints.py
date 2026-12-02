@@ -24,6 +24,18 @@ def create(conn, body, actor):
 
 def detail(conn, key):
     return {**get(conn, key), "surveys": conn.execute(
-        "SELECT id,face,seam_offset,observed_rise,predicted_rise FROM joint_surveys WHERE joint_id=%s ORDER BY id",
+        "SELECT id,face,seam_offset,observed_rise,predicted_rise,holdout_mae FROM joint_surveys "
+        "WHERE joint_id=%s ORDER BY id",
         (key,),
-    ).fetchall(), "fill": conn.execute("SELECT * FROM joint_fill_receipts WHERE joint_id=%s", (key,)).fetchone()}
+    ).fetchall(), "pairings": conn.execute(
+        "SELECT id,front_survey_id,reverse_survey_id,status,holdout_mae,front_predicted_rise,"
+        "reverse_predicted_rise,observed_delta,predicted_delta,delta_mismatch,drivers,"
+        "created_at,checked_at FROM rise_pairings WHERE joint_id=%s ORDER BY id",
+        (key,),
+    ).fetchall(), "fill": conn.execute(
+        "SELECT r.*, p.front_survey_id,p.reverse_survey_id,p.holdout_mae,p.front_predicted_rise,"
+        "p.reverse_predicted_rise,p.observed_delta,p.predicted_delta,p.delta_mismatch "
+        "FROM joint_fill_receipts r LEFT JOIN rise_pairings p ON p.id=r.pairing_id "
+        "WHERE r.joint_id=%s",
+        (key,),
+    ).fetchone()}
